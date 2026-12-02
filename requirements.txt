@@ -1,0 +1,4 @@
+psutil>=6,<8
+nvidia-ml-py>=12,<15
+rich>=13,<16
+pytest>=8,<10

@@ -1,0 +1,8 @@
+{
+  "history": {
+    "retention_days": 7,
+    "flush_seconds": 15,
+    "path": "data/guardian.sqlite3"
+  },
+  "top_limit": 10
+}

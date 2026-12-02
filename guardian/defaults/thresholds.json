@@ -1,0 +1,43 @@
+{
+  "memory": {
+    "warning_available_gb": 6,
+    "critical_available_gb": 4,
+    "emergency_available_gb": 2
+  },
+  "cpu": {
+    "warning_percent": 85,
+    "critical_percent": 95,
+    "sustained_seconds": 30
+  },
+  "gpu": {
+    "warning_memory_percent": 85,
+    "critical_memory_percent": 95,
+    "warning_temperature_celsius": 83,
+    "critical_temperature_celsius": 90
+  },
+  "commit": {
+    "warning_percent": 85,
+    "critical_percent": 94,
+    "emergency_percent": 98,
+    "sustained_seconds": 10
+  },
+  "disk": {
+    "warning_free_gb": 15,
+    "critical_free_gb": 5,
+    "warning_activity_percent": 85,
+    "critical_activity_percent": 95,
+    "sustained_seconds": 30
+  },
+  "hysteresis": {
+    "percent_points": 4,
+    "available_gb": 0.5,
+    "temperature_celsius": 3
+  },
+  "monitoring": {
+    "cpu_interval_seconds": 2,
+    "memory_interval_seconds": 2,
+    "gpu_interval_seconds": 2,
+    "disk_interval_seconds": 2,
+    "process_interval_seconds": 3
+  }
+}
