@@ -30,6 +30,9 @@ def load_config(directory: Path) -> tuple[dict, dict, dict]:
         path = directory / f"{name}.json"
         value = json.loads(path.read_text(encoding="utf-8-sig")) if path.exists() else template
         if name == "default" and isinstance(value, dict):
+            value.setdefault("agent", {})
+            if isinstance(value["agent"], dict):
+                value["agent"] = template["agent"] | value["agent"]
             value.setdefault("gpu_worker", {})
             if isinstance(value["gpu_worker"], dict):
                 value["gpu_worker"] = template["gpu_worker"] | value["gpu_worker"]
@@ -42,6 +45,12 @@ def load_config(directory: Path) -> tuple[dict, dict, dict]:
                             ("gpu_worker", "max_restarts", 100)):
         if type(default[group][key]) is not int or default[group][key] > cap:
             raise ValueError(f"Invalid {group}.{key}")
+    agent = default["agent"]
+    for key, maximum in (("history_min", 100), ("history_stable", 100), ("task_retention_days", 3650)):
+        if type(agent[key]) is not int or agent[key] > maximum:
+            raise ValueError(f"Invalid agent.{key}")
+    if agent["history_stable"] < agent["history_min"]:
+        raise ValueError("agent.history_stable must be >= history_min")
     if type(default["top_limit"]) is not int:
         raise ValueError("top_limit must be an integer")
     for section, low, high in (

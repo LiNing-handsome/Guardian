@@ -11,9 +11,15 @@ from pathlib import Path
 LOG = logging.getLogger(__name__)
 
 
-def encode_sample(stamp: str, resources: dict, level: str) -> tuple[float, str, str]:
-    payload = json.dumps({"schema_version": 2, "timestamp": stamp, "resources": resources, "level": level},
-                         allow_nan=False, sort_keys=True)
+def encode_sample(stamp: str, resources: dict, level: str, hardware: dict | None = None) -> tuple[float, str, str]:
+    record = {"schema_version": 2, "timestamp": stamp, "resources": resources, "level": level}
+    if hardware is not None:
+        record["hardware_intelligence"] = {key: value for key, value in hardware.items()
+                                          if key not in ("baseline", "device")}
+        record["hardware_intelligence"]["device"] = {
+            key: hardware["device"].get(key) for key in ("system_sku", "bios_version", "model")
+        }
+    payload = json.dumps(record, allow_nan=False, sort_keys=True)
     return datetime.fromisoformat(stamp).timestamp(), level, payload
 
 
@@ -110,12 +116,12 @@ class Recorder:
             return dict(status=state, pending=len(self.queue),
                         dropped=self.dropped, retries=self.retries, last_error=self.error)
 
-    def add(self, stamp, resources, level):
+    def add(self, stamp, resources, level, hardware=None):
         with self.condition:
             if len(self.queue) >= self.history.capacity:
                 self.dropped += 1
             else:
-                self.queue.append((stamp, resources, level))
+                self.queue.append((stamp, resources, level, hardware))
             self.condition.notify()
 
     def close(self):

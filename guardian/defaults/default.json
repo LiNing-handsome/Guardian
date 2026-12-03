@@ -14,5 +14,17 @@
     "timeout": 5,
     "cooldown": 5,
     "max_restarts": 3
+  },
+  "agent": {
+    "history_min": 10,
+    "history_stable": 30,
+    "task_retention_days": 30,
+    "fresh_seconds": 15,
+    "ram_reserve_gib": 3,
+    "vram_reserve_gib": 0.5,
+    "disk_reserve_gib": 5,
+    "cpu_reserve_percent": 10,
+    "cpu_busy_percent": 85,
+    "gpu_busy_percent": 85
   }
 }

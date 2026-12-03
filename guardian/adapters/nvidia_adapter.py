@@ -135,6 +135,17 @@ class Nvidia:
             if memory is None:
                 memory = optional(nv.nvmlDeviceGetMemoryInfo, handle)
             util = optional(nv.nvmlDeviceGetUtilizationRates, handle)
+            event_mask = optional(nv.nvmlDeviceGetCurrentClocksEventReasons, handle) if hasattr(
+                nv, "nvmlDeviceGetCurrentClocksEventReasons") else None
+            event_source = "NVML.CurrentClocksEventReasons"
+            if event_mask is None:
+                event_mask = optional(nv.nvmlDeviceGetCurrentClocksThrottleReasons, handle)
+                event_source = "NVML.CurrentClocksThrottleReasons"
+            extra = {"gpu_clock_event_mask": event_mask, "gpu_clock_event_source": event_source if event_mask is not None else None,
+                     "gpu_core_clock_mhz": optional(nv.nvmlDeviceGetClockInfo, handle, nv.NVML_CLOCK_GRAPHICS),
+                     "gpu_memory_clock_mhz": optional(nv.nvmlDeviceGetClockInfo, handle, nv.NVML_CLOCK_MEM),
+                     "gpu_slowdown_temperature_celsius": optional(nv.nvmlDeviceGetTemperatureThreshold,
+                                                                    handle, nv.NVML_TEMPERATURE_THRESHOLD_SLOWDOWN)}
             devices.append(contract(dict(zip(FIELDS, (
                 optional(nv.nvmlDeviceGetName, handle), driver, getattr(util, "gpu", None),
                 getattr(memory, "total", None), getattr(memory, "used", None),
@@ -142,7 +153,7 @@ class Nvidia:
                 optional(nv.nvmlDeviceGetTemperature, handle, nv.NVML_TEMPERATURE_GPU),
                 watts(optional(nv.nvmlDeviceGetPowerUsage, handle)),
                 watts(optional(nv.nvmlDeviceGetEnforcedPowerLimit, handle)),
-            ), strict=True)), source, getattr(memory, 'reserved', None)) | {"backend_version": backend_version})
+            ), strict=True)), source, getattr(memory, 'reserved', None)) | {"backend_version": backend_version} | extra)
         return devices
 
     def read_smi(self) -> tuple[list[dict], str | None]:

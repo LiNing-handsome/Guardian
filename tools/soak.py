@@ -39,6 +39,9 @@ def run(seconds: int, slow: float) -> None:
             )
             counts = {"reports": 0, "valid_gpu": 0, "partial": False}
             failures = []
+            workers = set()
+            pending, dropped = [], []
+            baseline_groups = []
             def consume():
                 block = []
                 try:
@@ -50,6 +53,13 @@ def run(seconds: int, slow: float) -> None:
                             assert report["resources"]["cpu"]["cpu_percent"] is not None
                             counts["reports"] += 1
                             counts["valid_gpu"] += bool(report["resources"]["gpu"]["devices"])
+                            identity = report["resources"]["gpu"].get("worker_identity")
+                            if identity:
+                                workers.add(tuple(identity))
+                            history = report.get("history_status", {})
+                            pending.append(history.get("pending", 0) or 0)
+                            dropped.append(history.get("dropped", 0) or 0)
+                            baseline_groups[:] = report.get("hardware_intelligence", {}).get("baseline", {}).get("groups", [])
                             block.clear()
                             time.sleep(slow)
                     counts["partial"] = bool(block)
@@ -92,13 +102,25 @@ def run(seconds: int, slow: float) -> None:
         with closing(sqlite3.connect(root / "data/guardian.sqlite3")) as db:
             rows = db.execute("SELECT COUNT(*) FROM samples").fetchone()[0]
             integrity = db.execute("PRAGMA integrity_check").fetchone()[0]
-        print(json.dumps(dict(seconds=round(time.monotonic()-start, 1), exit=code, **counts,
+        surviving = []
+        for pid, created in workers:
+            try:
+                if psutil.Process(pid).create_time() == created:
+                    surviving.append(pid)
+            except psutil.NoSuchProcess:
+                pass
+        print(json.dumps(dict(worker_identities=len(workers), surviving_workers=surviving,
+                              peak_pending=max(pending, default=0), minimum_pending=min(pending, default=0),
+                              max_dropped=max(dropped, default=0),
+                              rss_first_mib=rss_samples[0], rss_last_mib=rss_samples[-1],
+                              baseline=[(g["mode"], g["power"], g.get("baseline_status")) for g in baseline_groups],
+                              seconds=round(time.monotonic()-start, 1), exit=code, **counts,
                               history_rows=rows, integrity=integrity, stderr=diagnostics,
                               average_cpu_system_percent=sum(cpu_samples)/len(cpu_samples),
                               peak_cpu_system_percent=max(cpu_samples),
                               mean_python_tree_rss_mib=sum(rss_samples)/len(rss_samples),
                               peak_python_tree_rss_mib=max(rss_samples)), indent=2))
-        assert code == 0 and not failures and not reader.is_alive() and integrity == "ok"
+        assert code == 0 and not surviving and not failures and not reader.is_alive() and integrity == "ok"
         assert 0 < counts["reports"] <= rows <= counts["reports"] + 1
 
 

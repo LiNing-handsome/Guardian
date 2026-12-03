@@ -50,6 +50,10 @@ def detect(profile: dict, nvidia_devices: list[dict] | None) -> Hardware:
     boot = read(psutil.boot_time)
     return Hardware(
         manufacturer=cim.get("manufacturer"), model=cim.get("model"),
+        system_sku=cim.get("system_sku"), system_product=cim.get("system_product"),
+        motherboard=cim.get("motherboard"), bios_release_date=cim.get("bios_release_date"),
+        windows_build=cim.get("windows_build"), cpu_nominal_max_clock_mhz=cim.get("cpu_nominal_max_clock_mhz"),
+        cpu_base_clock_mhz=None,
         system_family=cim.get("system_family"), model_override=profile["model_override"],
         windows_version=cim.get("windows_version") or
         (platform.platform() if windows_adapter.is_windows() else None),

@@ -60,6 +60,19 @@ def dashboard(report: dict, rank: str | None = None) -> Group:
             history = report["history_status"]
             details.append(f"\nHistory {history['status']} | pending {history.get('pending')} | dropped {history.get('dropped')}")
         blocks.append(Panel(details, title="Risk"))
+    hardware = report.get("hardware_intelligence")
+    if hardware and rank is None:
+        power, mode, thermal, fan, limits = (hardware[k] for k in
+                                              ("power_state", "performance_mode", "thermal", "fan", "throttling"))
+        lines = [f"Power Source: {power['source']} | Battery: {display(power['battery_percent'], '%')}"
+                 f" | Charging: {display(power['charging'])}",
+                 f"Performance mode: {mode['mode']} ({mode['data_quality']})",
+                 f"CPU package: {display(thermal['cpu']['package_celsius'], ' C')} | Limit: {limits['cpu']['status']}",
+                 f"Fans: {fan['status']} " + ", ".join(f"{s['name']}: {s['rpm']} RPM" for s in fan["sensors"]),
+                 f"Hardware health: {hardware['health']['status']} | Sensors: {hardware['data_quality']['status']}"]
+        for item, limit in zip(thermal["gpu"], limits["gpu"]):
+            lines.append(f"{item['name']}: {display(item['temperature_celsius'], ' C')} | Limit: {limit['status']}")
+        blocks.append(Panel(Text("\n".join(lines)), title="Hardware Intelligence"))
     ranks = ("cpu", "memory") if rank is None else (rank,)
     process_tables = []
     for name in ranks:

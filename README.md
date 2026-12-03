@@ -1,4 +1,4 @@
-# Guardian V0.1.1
+# Guardian V0.3.0
 
 Guardian Core 是独立运行的 Windows 资源监控工具。它使用 Windows CIM、GetPerformanceInfo、PDH、psutil 和 NVIDIA NVML 读取设备与资源数据，由 Rich 展示，并通过 SQLite 保留本地历史。Guardian Skill 使用同一个 CLI 向 Codex 提供资源评估。
 
@@ -50,3 +50,22 @@ PowerShell 中先执行 `$guardian = ".\.venv\Scripts\python.exe"`。
 - Guardian 只读取硬件及资源状态。历史只保存资源采样和风险等级。进程排行包含名称、PID、CPU、RSS、状态、创建时间，无完整命令行或凭据。
 
 另见 [架构](docs/architecture.md)、[开发与 V0.2 规划](docs/development.md)、[硬件兼容性](docs/hardware_compatibility.md)和[交付报告](docs/delivery.md)。
+
+## V0.2 Lenovo Legion 硬件感知
+
+在项目根目录使用项目 Python 执行 `-m guardian.main hardware --detail`；可用 `thermal --json`、`power --json`、`performance-mode --json`、`throttling --json`、`hardware-health --json` 查询各维度。原 `report --json` 增加 `hardware_intelligence`，`monitor` 记录会话基线。 `--confirmed-mode` 放在子命令之前。
+
+[硬件发现](docs/V0.2_HARDWARE_DISCOVERY.md) · [验证报告](docs/V0.2_VALIDATION.md) · [适配说明](docs/LEGION_ADAPTER.md) · [温度契约](docs/THERMAL_SENSOR_CONTRACT.md) · [模式契约](docs/PERFORMANCE_MODE_CONTRACT.md) · [基线方案](docs/PERFORMANCE_BASELINE.md)
+
+## V0.2.1 深度硬件诊断
+
+使用项目 Python 运行 `-m guardian.main legion-diagnostics --json`。监控可通过全局 `--task-type compile|inference|gaming|general` 记录人工任务分类。模式和传感器信息受系统可读接口限制。详见 [验证](docs/V0.2.1_VALIDATION.md)、[变更](docs/V0.2.1_CHANGELOG.md)、[硬件研究](docs/V0.2.1_HARDWARE_RESEARCH.md)。
+
+## V0.3 Agent 资源评估
+
+```powershell
+.\.venv\Scripts\python.exe -m guardian.main task preflight --type BUILD_TEST --complexity HIGH --json
+.\.venv\Scripts\python.exe -m guardian.main task --help
+```
+
+报告含预测区间、余量、置信度及缺失指标。明确启用 task observe-start 才记录任务，详情见 [任务观察](docs/TASK_OBSERVATION.md)、[评估规则](docs/PREFLIGHT_ASSESSMENT.md)和[验证](docs/V0.3_VALIDATION.md)。
